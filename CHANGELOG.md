@@ -1,5 +1,10 @@
 # Changelog
 
+## ## [0.1.9] - 2026-11-30
+### Added
+
+- Added `config/camera_calibration_webcam.yaml`.
+
 ## [0.1.8] - 2026-11-27
 
 ### Added
