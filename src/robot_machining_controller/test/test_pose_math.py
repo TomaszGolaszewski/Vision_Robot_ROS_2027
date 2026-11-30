@@ -6,7 +6,7 @@ from scipy.spatial.transform import Rotation
 from robot_machining_controller.pose_math import (FACING, PoseKalman, aruco_detector, calibrate_charuco_robust,
                                                   camera_matrix_from_dpmm, camera_target, charuco_board,
                                                   compose, detect_marker_pose, find_charuco_corners, inverse,
-                                                  limit_step,
+                                                  limit_step, ramp_speed,
                                                   load_camera_info_yaml, marker_object_points,
                                                   marker_pose_from_corners, save_camera_info_yaml)
 
@@ -207,6 +207,23 @@ def test_limit_step():
     # small steps pass through unchanged
     p, r = limit_step(p0, r0, np.array([0.001, 0, 0]), Rotation.from_euler('z', 0.005), 0.002, 0.01)
     assert np.allclose(p, [0.001, 0, 0]) and angle_deg(r, Rotation.from_euler('z', 0.005)) < 1e-6
+
+
+def test_ramp_speed():
+    # accelerates from rest, never faster than max_speed, and stops smoothly at the target
+    v, d, dt = 0.0, 0.05, 0.02
+    speeds = []
+    for _ in range(500):
+        v = ramp_speed(v, d, 0.03, 0.2, dt)
+        step = min(v * dt, d)
+        d -= step
+        v = step / dt
+        speeds.append(v)
+    assert speeds[0] == pytest.approx(0.2 * dt)
+    assert max(speeds) <= 0.03 + 1e-12
+    assert d == pytest.approx(0, abs=1e-6)
+    # last tick lands on a fraction of a step: allow 10 % over the accel limit there
+    assert max(abs(b - a) for a, b in zip([0.0] + speeds, speeds)) <= 1.1 * 0.2 * dt
 
 
 def test_inverse():

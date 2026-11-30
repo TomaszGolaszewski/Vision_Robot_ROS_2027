@@ -35,8 +35,10 @@ robot_controller:
     servo_frame: flange        # tip of the MoveIt Servo group (fanuc_moveit_config srdf)
     output_topic: /servo_node/pose_target_cmds
     rate_hz: 50.0
-    max_linear_speed: 0.1      # [m/s]
-    max_angular_speed: 0.5     # [rad/s]
+    max_linear_speed: 0.03     # [m/s] first real-robot tests; raise after stage 4 is stable
+    max_angular_speed: 0.15    # [rad/s]
+    max_linear_accel: 0.2      # [m/s^2] speed ramp; a step start tripped the CRX contact stop (SYST-320)
+    max_angular_accel: 1.0     # [rad/s^2]
     command_timeout_s: 0.5
     status_timeout_s: 0.2      # FANUC driver status older than this -> stop sending
     require_robot_status: true # false only with robot.launch.py use_mock:=true (mock publishes no status)

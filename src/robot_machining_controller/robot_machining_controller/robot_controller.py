@@ -7,7 +7,7 @@ from rclpy.node import Node
 from rclpy.time import Time
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from robot_machining_controller.pose_math import compose, from_pose, from_transform, limit_step, to_pose
+from robot_machining_controller.pose_math import compose, from_pose, from_transform, limit_step, ramp_speed, to_pose
 
 
 class RobotController(Node):
@@ -30,8 +30,10 @@ class RobotController(Node):
         self.dt = 1.0 / rate
 
         # --- safety limits ---
-        self.max_linear_speed = p('max_linear_speed', 0.1).value     # [m/s]
-        self.max_angular_speed = p('max_angular_speed', 0.5).value   # [rad/s]
+        self.max_linear_speed = p('max_linear_speed', 0.03).value    # [m/s]
+        self.max_angular_speed = p('max_angular_speed', 0.15).value  # [rad/s]
+        self.max_linear_accel = p('max_linear_accel', 0.2).value     # [m/s^2]
+        self.max_angular_accel = p('max_angular_accel', 1.0).value   # [rad/s^2]
         self.command_timeout = p('command_timeout_s', 0.5).value     # older target -> stop sending
         self.status_timeout = p('status_timeout_s', 0.2).value       # older driver status -> stop sending
         # false only for the FANUC mock hardware, which publishes no status (its fanuc_gpio_controller does not start);
@@ -61,6 +63,7 @@ class RobotController(Node):
         self.target = None        # newest desired pose (position, Rotation)
         self.target_time = None   # its arrival time, for command_timeout
         self.last_sent = None     # pose sent in the previous tick; None = restart the ramp from the robot pose
+        self.speed = (0.0, 0.0)   # linear [m/s], angular [rad/s] speed of the previous tick, for the accel ramp
         self.connection = None    # (ConnectionStatus, arrival time)
         self.status = None        # (RobotStatus, arrival time)
         self.servo_mode = None    # future of the switch to pose mode; done + success = Servo accepts poses
@@ -106,10 +109,16 @@ class RobotController(Node):
                 self.get_logger().warn(f'no TF {self.base_frame}<-{self.tool_frame}: {e}', throttle_duration_sec=1.0)
                 return
             self.last_sent = from_transform(t.transform)
+            self.speed = (0.0, 0.0)  # ramp starts from rest
 
-        # 4. move the commanded pose towards the target by at most (speed limit * dt) per tick
-        self.last_sent = limit_step(*self.last_sent, *self.target,
-                                    self.max_linear_speed * self.dt, self.max_angular_speed * self.dt)
+        # 4. move the commanded pose towards the target, speed ramped by the accel limits and capped by the speed limits
+        # shortcut: only the speed magnitude is ramped, a sudden direction change is not; add a vector ramp if it jerks
+        dist = np.linalg.norm(self.target[0] - self.last_sent[0])
+        angle = (self.target[1] * self.last_sent[1].inv()).magnitude()
+        v = ramp_speed(self.speed[0], dist, self.max_linear_speed, self.max_linear_accel, self.dt)
+        w = ramp_speed(self.speed[1], angle, self.max_angular_speed, self.max_angular_accel, self.dt)
+        self.last_sent = limit_step(*self.last_sent, *self.target, v * self.dt, w * self.dt)
+        self.speed = (min(v, dist / self.dt), min(w, angle / self.dt))  # speed actually used this tick
 
         # 5. send the limited pose to MoveIt Servo, as the pose of its tip link (flange, not fanuc_flange)
         out = PoseStamped()

@@ -1,6 +1,19 @@
 # Changelog
 
-## ## [0.1.9] - 2026-11-30
+## [0.1.10] - 2026-11-30
+
+### Changed
+
+- Changed the default `robot_ip` in `robot.launch.py` to `192.168.11.101`.
+- Increased the MoveIt Servo `publish_period` to 500 Hz (`0.002 s`) to match the controller rate.
+- Reduced speed limits for initial real-robot tests to `0.03 m/s` and `0.15 rad/s` (`params.yaml`, `servo.yaml`).
+
+### Added
+
+- Added the `max_linear_accel` (`0.2 m/s²`) and `max_angular_accel` (`1.0 rad/s²`) parameters to `robot_controller` for acceleration-limited motion.
+
+## [0.1.9] - 2026-11-30
+
 ### Added
 
 - Added `config/camera_calibration_webcam.yaml`.

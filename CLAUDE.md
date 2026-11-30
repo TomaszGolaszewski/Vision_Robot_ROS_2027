@@ -9,7 +9,7 @@ operator and follows it. The user writes in Polish; answer in Polish. Code, comm
 - Single package: `src/robot_machining_controller`. Workspace root = repo root (`build/ install/ log/` are git-ignored).
 - FANUC ROS 2 driver (official, `FANUC-CORPORATION/fanuc_driver` main + `fanuc_description`) is an underlay in
   `~/ws_fanuc` (outside the repo): `source ~/ws_fanuc/install/setup.bash` before building. Robot: `crx10ia_l`,
-  IP 192.168.1.100, controller has J519 + R912. Meshes need `git-lfs`.
+  IP 192.168.11.101, controller has J519 + R912. Meshes need `git-lfs`.
 - Cameras on the dev machine: laptop webcam (`/dev/video0`, Lenovo EasyCamera) and the USB camera in use
   (`0c45:64ab` "FLH-201016 Integrated Camera", `/dev/v4l/by-id/usb-FLH-201016_Integrated_Camera-video-index0`).
   The USB camera is stable only at 640x480 (30 fps MJPG); at 1280x720 it drops off the bus (`error -71`, cable/power).

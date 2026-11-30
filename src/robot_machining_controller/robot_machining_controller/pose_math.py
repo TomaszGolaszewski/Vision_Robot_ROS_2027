@@ -162,6 +162,13 @@ def camera_target(position, rotation, standoff, mode, t=0.0, radius=0.05, period
     return position + offset, rotation * FACING
 
 
+def ramp_speed(prev_speed, distance, max_speed, max_accel, dt):
+    """Speed for the next tick: at most max_accel faster than prev_speed, capped, slow enough to stop at distance."""
+    # braking distance of a speed that drops by max_accel * dt per tick: v^2 / (2 a) + v dt / 2, solved for v
+    half = max_accel * dt / 2
+    return min(max_speed, prev_speed + max_accel * dt, np.sqrt(half ** 2 + 2 * max_accel * distance) - half)
+
+
 def limit_step(prev_p, prev_r, target_p, target_r, max_dist, max_angle):
     """Move from prev towards target by at most max_dist [m] and max_angle [rad]."""
     # translation: shorten the step vector to max_dist, keeping its direction

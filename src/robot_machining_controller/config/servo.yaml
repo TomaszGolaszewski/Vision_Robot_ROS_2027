@@ -2,14 +2,14 @@
 # robot_controller -> ~/pose_target_cmds (flange pose) -> Servo IK -> /forward_position_controller/commands
 # (joint positions, streamed to the robot by J519 Stream Motion). Schema: moveit_servo/config/servo_parameters.yaml
 move_group_name: manipulator           # fanuc_moveit_config srdf: chain base_link -> flange
-publish_period: 0.01                   # [s] 100 Hz to the controller (controller_manager runs at 500 Hz)
+publish_period: 0.002                  # [s] 500 Hz = controller_manager rate; slower Servo -> position steps -> CRX SYST-320
 max_expected_latency: 0.1
 incoming_command_timeout: 0.1          # [s] robot_controller sends at 50 Hz; Servo halts when it stops
 
 command_in_type: speed_units
 scale:
-  linear: 0.1                          # [m/s] pose tracking speed cap, same as robot_controller max_linear_speed
-  rotational: 0.5                      # [rad/s] same as robot_controller max_angular_speed
+  linear: 0.03                         # [m/s] pose tracking speed cap, same as robot_controller max_linear_speed
+  rotational: 0.15                     # [rad/s] same as robot_controller max_angular_speed
   joint: 0.5
 pose_command_in_topic: ~/pose_target_cmds
 

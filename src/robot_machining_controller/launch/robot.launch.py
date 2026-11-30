@@ -51,7 +51,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('use_mock', default_value='true',
                               description='true = FANUC mock hardware; false = the real robot at robot_ip'),
-        DeclareLaunchArgument('robot_ip', default_value='192.168.1.100'),
+        DeclareLaunchArgument('robot_ip', default_value='192.168.11.101'),
         DeclareLaunchArgument('launch_rviz', default_value='true'),
         DeclareLaunchArgument('mock_home', default_value='-50.5 25.0 -40.0 -118.0 -61.0 -13.0',
                               description='use_mock only: start joint pose J1..J6 [deg, pendant values]'),
