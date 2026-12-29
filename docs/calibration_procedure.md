@@ -110,22 +110,28 @@ If the target is outside the box, the robot does not move and a warning is logge
 
 ### What to measure: 6 values
 
-| Value | Limited by |
-|---|---|
-| `x_min` | Closeness to the robot base: the camera hitting the arm or J1, and the singularity near the J1 axis. |
-| `x_max` | Reach (CRX-10iA/L: 1418 mm, singular when fully stretched) **and where the operator stands**. |
-| `y_min`, `y_max` | Side obstacles: walls, fences, other stations. |
-| `z_min` | Table or floor + how far the camera, mount, tool and cable stick out below the flange + margin. |
-| `z_max` | Ceiling, lamps, guards, or the reach upwards. |
+Directions are those of `base_link` (same as FANUC World), seen from the robot base looking forward (+x):
+
+| Value | Jog direction | Limited by |
+|---|---|---|
+| `x_min` | back, towards the robot base | Closeness to the robot base: the camera hitting the arm or J1, and the singularity near the J1 axis. |
+| `x_max` | forward, away from the base | Reach (CRX-10iA/L: 1418 mm, singular when fully stretched) **and where the operator stands**. |
+| `y_min` | to the right | Side obstacles: walls, fences, other stations. |
+| `y_max` | to the left | Side obstacles, as above. |
+| `z_min` | down | Table or floor + how far the camera, mount, tool and cable stick out below the flange + margin. |
+| `z_max` | up | Ceiling, lamps, guards, or the reach upwards. |
 
 ### How to measure
 
 1. Mount the final camera and tool. They usually hit first.
-2. On the pendant set **UFRAME = 0, UTOOL = 0**. X, Y, Z then show the flange in the World frame, which corresponds to `fanuc_flange`.
-   The World origin is **245 mm above `base_link`** (checked on the real robot, one pose): `z_base_link = Z_pendant + 0.245 m`.
-3. In T1 at low speed, jog to each of the 6 limits with the wrist orientation used during tracking (camera facing the operator). Write down the coordinate.
-4. Subtract a margin of 50-100 mm towards the inside of the box.
-5. Convert mm to m.
+2. Run `ros2 run robot_machining_controller measure_workspace` (it only reads the robot; driver stopped, `--margin` 0.1 m
+   by default). It gives `fanuc_flange` in `base_link` whatever UTOOL / UFRAME is active.
+3. In T1 at low speed, jog to each of the 6 limits with the wrist orientation used during tracking (camera facing the
+   operator) and press Enter at each. For x only x counts, and so on.
+4. Copy the printed `workspace_min` / `workspace_max`; the margin is already included.
+
+By hand instead: with UFRAME = 0 and UTOOL = 0 the pendant shows the flange in World, whose origin is **245 mm above
+`base_link`** (checked on the real robot): `z_base_link = Z_pendant + 0.245 m`. Subtract the margin yourself.
 
 Also write down:
 - **What limits each value** (e.g. "z_min: table top at 0.72 m"). After a change in the cell this shows what to recheck.
@@ -157,4 +163,17 @@ Control points (X Y Z W P R):
   2.
   3.
 Operator zone:  x [   ,   ]  y [   ,   ]  z [   ,   ]
+```
+
+### Current record
+
+```
+Date: 2026-12-29   Robot: CRX-10iA/L   Camera: 201016   Tool / mount: temporary (to be replaced)
+Margin used [mm]: 100 (included in the values)
+x_min =  0.472 m   limited by: robot body (hard limit)
+x_max =  0.908 m   limited by: no hard obstacle
+y_min = -0.740 m   limited by: no hard obstacle
+y_max = -0.024 m   limited by: no hard obstacle
+z_min =  0.311 m   limited by: table (hard limit)
+z_max =  0.905 m   limited by: no hard obstacle
 ```

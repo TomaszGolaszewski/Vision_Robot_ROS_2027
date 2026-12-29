@@ -99,7 +99,8 @@ Parameter defaults live in two places: `declare_parameter(...)` in the node and 
   (5.6 -> 1.8 px in session 2, cross-validated; better than a constant offset, J4 zero marks do line up). Likely
   cause: slight play in the camera mount. TF does not contain it. Accepted for this stage (user, 2026-12-29: ~5 mm is
   fine); repeat `calibrate_camera` (fx seems ~4-5 % too high) and `calibrate_hand_eye` with the final tool and camera.
-- Workspace box `workspace_min/max` in `config/params.yaml`.
+- Workspace box `workspace_min/max` in `config/params.yaml`: measured 2026-12-29 (`measure_workspace`, 0.1 m margin), redo
+  with the final tool.
 - Kalman noise values were tuned on synthetic data only.
 - `config/servo.yaml` (singularity thresholds, smoothing) is untested on the real robot.
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.12] - 2026-12-29
+
+### Changed
+
+- Replaced the placeholder workspace box with the measured one (`params.yaml`, `robot_controller`).
+
+### Added
+
+- Added the `measure_workspace` tool: workspace box from limits jogged on the pendant, read from the controller web server.
+
+### Fixed
+
+- Fixed `mock_home`: pendant J3 is now converted to the ROS joint (J3 + J2), so the mock starts where the real robot would.
+
 ## [0.1.11] - 2026-12-29
 
 ### Changed

@@ -40,8 +40,8 @@ class RobotController(Node):
         # as soon as any driver status arrives, it is enforced anyway
         self.require_robot_status = p('require_robot_status', True).value
         # axis-aligned box in base_link the tool target must stay inside
-        self.workspace_min = np.array(p('workspace_min', [0.3, -0.6, 0.1]).value)
-        self.workspace_max = np.array(p('workspace_max', [1.2, 0.6, 1.2]).value)
+        self.workspace_min = np.array(p('workspace_min', [0.472, -0.74, 0.311]).value)
+        self.workspace_max = np.array(p('workspace_max', [0.908, -0.024, 0.905]).value)
 
         # --- TF: actual robot pose, used as the starting point of the speed ramp ---
         self.tf_buffer = Buffer()

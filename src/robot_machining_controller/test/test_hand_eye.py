@@ -73,3 +73,12 @@ def test_parse_joints():
     assert np.allclose(parse_joints(page), [-1.25, -2.25, -3.25, -4.25, -5.25, -6.25])
     with pytest.raises(ValueError):
         parse_joints('<html>Homepage</html>')
+
+
+def test_workspace_box_margin():
+    pytest.importorskip('xacro')
+    from robot_machining_controller.measure_workspace import workspace_box
+    low, high = workspace_box([0.3, 1.2, -0.6, 0.6, 0.1, 1.2], 0.1)
+    assert np.allclose(low, [0.4, -0.5, 0.2]) and np.allclose(high, [1.1, 0.5, 1.1])
+    with pytest.raises(ValueError):
+        workspace_box([0.3, 1.2, 0.6, -0.6, 0.1, 1.2], 0.1)  # y limits swapped

@@ -111,7 +111,8 @@ ros2 launch robot_machining_controller robot.launch.py use_mock:=true
 
 The mock starts at all joints 0 (wrist singularity, Servo would not move). `mock_home` therefore moves it to the start
 pose `mock_home:="J1 J2 J3 J4 J5 J6"` (degrees, pendant values; default `HOME_POSITION_QR_TEST`
-`-50.5 25 -40 -118 -61 -13`). Wait for the log line `mock robot at start pose [...] deg`.
+`-50.5 25 -40 -118 -61 -13`). Wait for the log line `mock robot at start pose, ROS joints [...] deg`
+(there J3 = pendant J3 + J2).
 
 **Step 2, terminals 2a, 2b, 2c: trajectory generator, robot controller, camera mount TF (one per tab).**
 
@@ -140,7 +141,7 @@ first moves 5 cm and then follows the circle:
 
 ```bash
 ros2 topic pub -r 10 /workpiece_position geometry_msgs/msg/PoseStamped \
-  "{header: {frame_id: base_link}, pose: {position: {x: 0.988, y: -0.187, z: 0.157}, orientation: {x: 0.6048, y: -0.037, z: -0.7907, w: 0.087}}}"
+  "{header: {frame_id: base_link}, pose: {position: {x: 1.154, y: -0.390, z: 0.442}, orientation: {x: 0.6848, y: -0.1803, z: -0.6826, w: 0.1805}}}"
 ```
 
 To move the marker, stop it (Ctrl+C) and publish another pose. The resulting `fanuc_flange` target must stay inside
@@ -163,7 +164,7 @@ one terminal runs the whole chain (USB camera, detector, trajectory generator, r
 
 ```bash
 ros2 launch robot_machining_controller follow_marker.launch.py mock_robot:=true mode:=direct \
-  fixed_camera:="0.6158 -0.2734 0.3043 -1.8491 0.3714 -1.6201"
+  fixed_camera:="0.7548 -0.4420 0.4869 -1.5603 0.0378 -1.5602"
 ```
 
 The camera stays on the desk, so `fixed_camera` places it in `base_link` where the virtual camera is at the default
@@ -179,7 +180,7 @@ plus fps and markers/s), either as a window opened by the detector:
 
 ```bash
 ros2 launch robot_machining_controller follow_marker.launch.py mock_robot:=true mode:=direct \
-  fixed_camera:="0.6158 -0.2734 0.3043 -1.8491 0.3714 -1.6201" show_image:=true
+  fixed_camera:="0.7548 -0.4420 0.4869 -1.5603 0.0378 -1.5602" show_image:=true
 ```
 
 or, with the launch above unchanged, from the `image_debug` topic in another terminal (drawn only while subscribed):
@@ -203,7 +204,7 @@ Troubleshooting:
 ### Known limitations (stage 1)
 
 - **Camera mount TF is provisional** (`camera_mount` argument of `launch/detect_marker.launch.py`, also used by `follow_marker.launch.py`): hand-eye spread 4.8 mm RMS, expect a few mm and about 1 deg. To be repeated with the final tool and camera.
-- **Workspace box is a placeholder**: measure the safe zone in the cell.
+- Workspace box measured 2026-12-29 for the current tool and cell; measure it again (`measure_workspace`) after a change.
 - **Marker size in pixels limits orientation accuracy**: ArUco corners (subpixel) are ~0.1 px accurate. A 50 mm marker
   at 440 mm spans 105 px at 1280×960: orientation error < 1°. At 640×480 it spans only ~52 px and near-frontal views
   are 5–7° off (tests marked `xfail`). The 100 mm marker in use spans ~105 px at 640×480: < 0.5°, < 2 mm.

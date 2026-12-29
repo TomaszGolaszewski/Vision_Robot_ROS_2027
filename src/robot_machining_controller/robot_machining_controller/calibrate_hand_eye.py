@@ -30,6 +30,11 @@ MAX_ROTATION_RMS_DEG = 1.0
 STILL_DEG = 0.02  # joint change during one view; the controller reports 0.01 deg
 
 
+def robot_urdf():
+    return xacro.process_file(os.path.join(get_package_share_directory('fanuc_crx_description'), 'robot',
+                                           'crx10ia_l.urdf.xacro')).toxml()
+
+
 def parse_joints(text):
     """J1..J6 [deg, pendant values] of motion group 1 from the controller page MD/CURPOS.DG."""
     joints = re.findall(r'Joint\s+([1-6]):\s*(-?\d*\.?\d+)', text)[:6]
@@ -99,8 +104,7 @@ def main():
 
     board = charuco_board(*args.squares, args.square, args.marker, args.dictionary)
     K, dist, size = load_camera_info_yaml(args.calibration)
-    urdf = xacro.process_file(os.path.join(get_package_share_directory('fanuc_crx_description'), 'robot',
-                                           'crx10ia_l.urdf.xacro')).toxml()
+    urdf = robot_urdf()
 
     def board_pose(frame):
         view = find_charuco_corners(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), board, MIN_CORNERS)

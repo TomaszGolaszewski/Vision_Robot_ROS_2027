@@ -8,6 +8,8 @@ from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray
 from std_srvs.srv import SetBool
 
+from robot_machining_controller.pose_math import pendant_to_urdf_joints
+
 JOINTS = ['J1', 'J2', 'J3', 'J4', 'J5', 'J6']  # forward_position_controller order
 
 
@@ -16,7 +18,7 @@ class MockHome(Node):
 
     The mock always starts at all zeros (J5 = 0, wrist singularity: MoveIt Servo refuses to move). This pauses Servo
     (a halted Servo keeps publishing the current pose and would overwrite ours), jumps the mock to `positions_deg`
-    (pendant joint angles, the driver converts deg <-> rad 1:1) and resumes Servo.
+    (pendant joint angles; the ROS joint J3 is the pendant J3 + J2) and resumes Servo.
     Never on the real robot: a jump bypasses every ramp. It aborts as soon as the driver reports a connection.
     """
 
@@ -26,7 +28,7 @@ class MockHome(Node):
         positions = self.declare_parameter('positions_deg', Parameter.Type.DOUBLE_ARRAY).value
         if len(positions) != len(JOINTS):
             raise ValueError(f'positions_deg needs {len(JOINTS)} joint angles [deg], got {positions}')
-        self.target = [math.radians(a) for a in positions]
+        self.target = pendant_to_urdf_joints(positions).tolist()
         self.tolerance = math.radians(0.01)
 
         self.publisher = self.create_publisher(Float64MultiArray, '/forward_position_controller/commands', 1)
@@ -62,7 +64,7 @@ class MockHome(Node):
             self.publisher.publish(Float64MultiArray(data=self.target))
             return
         self.pause_client.call_async(SetBool.Request(data=False))
-        self.get_logger().info(f'mock robot at start pose {[round(math.degrees(a), 2) for a in self.target]} deg')
+        self.get_logger().info(f'mock robot at start pose, ROS joints {[round(math.degrees(a), 2) for a in self.target]} deg')
         self.done = True
 
 

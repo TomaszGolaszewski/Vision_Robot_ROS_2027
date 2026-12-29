@@ -28,6 +28,7 @@ setup(
             'robot_controller = robot_machining_controller.robot_controller:main',
             'calibrate_camera = robot_machining_controller.calibrate_camera:main',
             'calibrate_hand_eye = robot_machining_controller.calibrate_hand_eye:main',
+            'measure_workspace = robot_machining_controller.measure_workspace:main',
             'mock_home = robot_machining_controller.mock_home:main',
         ],
     },
