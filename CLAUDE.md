@@ -87,10 +87,18 @@ Parameter defaults live in two places: `declare_parameter(...)` in the node and 
 - DPMM (210 px / 100 mm at 440 mm) belongs to the target camera at its resolution. It is wrong for the webcam or at
   another resolution. Correction: `dpmm_new = dpmm * true_distance / measured_z`.
 
+- Pendant J3 is not the URDF J3: `J3_urdf = J3_pendant + J2_pendant` (`pendant_to_urdf_joints`). FANUC World is 245 mm above
+  `base_link`. Active UTOOL 1 on the pendant is (0, 0, 230.04 mm), not the flange.
+- `http://192.168.11.101/MD/CURPOS.DG` gives the current joints read-only, without the driver (~0.14 s per request).
+
 ## Placeholders (must be replaced before the real robot)
 
-- Camera mount TF `fanuc_flange -> camera_optical_frame` (`--z 0.1`) in `launch/detect_marker.launch.py` (included by
-  `follow_marker.launch.py`). Replace it with the hand-eye calibration result.
+- Camera mount TF `fanuc_flange -> camera_optical_frame`: default of `camera_mount` in `launch/detect_marker.launch.py`
+  (included by `follow_marker.launch.py`). Calibrated 2026-12-29 but provisional: 4.8 mm RMS spread. Both sessions
+  (`~/hand_eye_views`, `~/hand_eye_views_2`) show a J4 twist of up to ~0.7 deg that grows with the gravity torque about J4
+  (5.6 -> 1.8 px in session 2, cross-validated; better than a constant offset, J4 zero marks do line up). Likely
+  cause: slight play in the camera mount. TF does not contain it. Accepted for this stage (user, 2026-12-29: ~5 mm is
+  fine); repeat `calibrate_camera` (fx seems ~4-5 % too high) and `calibrate_hand_eye` with the final tool and camera.
 - Workspace box `workspace_min/max` in `config/params.yaml`.
 - Kalman noise values were tuned on synthetic data only.
 - `config/servo.yaml` (singularity thresholds, smoothing) is untested on the real robot.

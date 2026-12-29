@@ -6,6 +6,8 @@ Conventions used everywhere:
 - the code frame: origin in the ArUco marker centre, x right, y up, z out of the board (towards the viewer),
 - the camera frame is the ROS optical frame: x right, y down, z forward (along the viewing direction).
 """
+import xml.etree.ElementTree as ElementTree
+
 import cv2
 import numpy as np
 import yaml
@@ -276,3 +278,58 @@ def inverse(a):
     """Inverse of a (position, Rotation) pose, e.g. camera in base -> base in camera."""
     r = a[1].inv()
     return -r.apply(a[0]), r
+
+
+# --- hand-eye calibration (camera on the flange, fixed ChArUco board) ---
+
+def pendant_to_urdf_joints(joints_deg):
+    """Pendant J1..J6 [deg] -> URDF joint angles [rad]: the pendant J3 is measured from the horizontal, not from J2."""
+    q = np.radians(joints_deg)
+    q[2] += q[1]
+    return q
+
+
+def flange_pose(urdf, joints, base='base_link', tip='fanuc_flange'):
+    """Forward kinematics from a URDF string: pose of `tip` in `base` for the joints {J1, ..., J6} [rad]."""
+    q = {f'J{i}': a for i, a in enumerate(joints, 1)}
+    parents = {j.find('child').get('link'): j for j in ElementTree.fromstring(urdf).findall('joint')}
+    pose = np.zeros(3), Rotation.identity()
+    while tip != base:  # from the tip down to the base
+        joint = parents[tip]
+        origin = joint.find('origin')
+        step = (np.array(origin.get('xyz').split(), float),
+                Rotation.from_euler('xyz', np.array(origin.get('rpy').split(), float)))
+        if joint.get('type') != 'fixed':
+            axis = np.array(joint.find('axis').get('xyz').split(), float)
+            step = step[0], step[1] * Rotation.from_rotvec(axis * q[joint.get('name')])
+        pose = compose(step, pose)
+        tip = joint.find('parent').get('link')
+    return pose
+
+
+def charuco_pose(view, board, K, dist):
+    """Board pose in the camera frame from one ChArUco view (corners, ids), or None."""
+    ok, rvec, tvec = cv2.aruco.estimatePoseCharucoBoard(*view, board, K, dist, None, None)
+    return (tvec.ravel(), Rotation.from_rotvec(rvec.ravel())) if ok else None
+
+
+def rotation_spread_deg(poses):
+    """RMS rotation [deg] about the second most used axis; near 0 = one axis only, hand-eye is not solvable."""
+    rel = np.array([(poses[0][1].inv() * r).as_rotvec() for _, r in poses])
+    return np.degrees(np.linalg.svd(rel - rel.mean(axis=0), compute_uv=False)[1] / np.sqrt(len(poses)))
+
+
+def hand_eye(flange_poses, board_poses):
+    """Camera mount from flange poses (in base) and board poses (in camera) of the same views.
+
+    Returns (mount pose flange -> camera, per-view position error [m], per-view rotation error [deg]); the errors are
+    the deviations of the board pose in base from its mean: the board does not move, so ideally zero.
+    """
+    R, t = cv2.calibrateHandEye([r.as_matrix() for _, r in flange_poses], [p for p, _ in flange_poses],
+                                [r.as_matrix() for _, r in board_poses], [p for p, _ in board_poses],
+                                method=cv2.CALIB_HAND_EYE_PARK)
+    mount = t.ravel(), Rotation.from_matrix(R)
+    boards = [compose(compose(f, mount), b) for f, b in zip(flange_poses, board_poses)]
+    p = np.array([b[0] for b in boards])
+    r = Rotation.concatenate([b[1] for b in boards])
+    return mount, np.linalg.norm(p - p.mean(axis=0), axis=1), np.degrees((r.mean().inv() * r).magnitude())

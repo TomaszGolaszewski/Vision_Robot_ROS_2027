@@ -78,6 +78,10 @@ ros2 run rqt_image_view rqt_image_view /image_debug                          # o
 # then colcon build: the launch files load config/camera_calibration_<camera>.yaml automatically
 ros2 run robot_machining_controller calibrate_camera --output src/robot_machining_controller/config/camera_calibration_201016.yaml
 
+# camera mount on the robot (hand-eye), docs/calibration_procedure.md step 5; reads the joints from the controller, never moves it
+ros2 run robot_machining_controller calibrate_hand_eye --save-dir ~/hand_eye_views \
+  --calibration src/robot_machining_controller/config/camera_calibration_201016.yaml
+
 # printable marker (id 0, DICT_4X4_50); print without scaling, then measure the outer black edge -> marker_side_m
 python3 -c "import cv2; cv2.imwrite('marker_0.png', cv2.copyMakeBorder(cv2.aruco.drawMarker(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50), 0, 600), 100, 100, 100, 100, cv2.BORDER_CONSTANT, value=255))"
 ```
@@ -126,8 +130,8 @@ ros2 run robot_machining_controller robot_controller --ros-args \
 ros2 run tf2_ros static_transform_publisher --z 0.1 --frame-id fanuc_flange --child-frame-id camera_optical_frame
 ```
 
-`require_robot_status:=false` is for the mock only (it publishes no driver status). The mount TF is the same
-placeholder as in `detect_marker.launch.py`. One `no TF fanuc_flange<-flange` warning at startup is normal.
+`require_robot_status:=false` is for the mock only (it publishes no driver status). The mount TF here is a
+simplified one (`--z 0.1`) that matches the marker pose of step 3, not the calibrated `camera_mount`. One `no TF fanuc_flange<-flange` warning at startup is normal.
 
 **Step 3, terminal 3: virtual marker.**
 
@@ -159,7 +163,7 @@ one terminal runs the whole chain (USB camera, detector, trajectory generator, r
 
 ```bash
 ros2 launch robot_machining_controller follow_marker.launch.py mock_robot:=true mode:=direct \
-  fixed_camera:="0.564 -0.258 0.274 -2.5894 1.2534 -2.5178"
+  fixed_camera:="0.6158 -0.2734 0.3043 -1.8491 0.3714 -1.6201"
 ```
 
 The camera stays on the desk, so `fixed_camera` places it in `base_link` where the virtual camera is at the default
@@ -175,7 +179,7 @@ plus fps and markers/s), either as a window opened by the detector:
 
 ```bash
 ros2 launch robot_machining_controller follow_marker.launch.py mock_robot:=true mode:=direct \
-  fixed_camera:="0.564 -0.258 0.274 -2.5894 1.2534 -2.5178" show_image:=true
+  fixed_camera:="0.6158 -0.2734 0.3043 -1.8491 0.3714 -1.6201" show_image:=true
 ```
 
 or, with the launch above unchanged, from the `image_debug` topic in another terminal (drawn only while subscribed):
@@ -198,7 +202,7 @@ Troubleshooting:
 
 ### Known limitations (stage 1)
 
-- **Camera mount TF is a placeholder** (`launch/detect_marker.launch.py`, also used by `follow_marker.launch.py`): replace it with a hand-eye calibration result.
+- **Camera mount TF is provisional** (`camera_mount` argument of `launch/detect_marker.launch.py`, also used by `follow_marker.launch.py`): hand-eye spread 4.8 mm RMS, expect a few mm and about 1 deg. To be repeated with the final tool and camera.
 - **Workspace box is a placeholder**: measure the safe zone in the cell.
 - **Marker size in pixels limits orientation accuracy**: ArUco corners (subpixel) are ~0.1 px accurate. A 50 mm marker
   at 440 mm spans 105 px at 1280×960: orientation error < 1°. At 640×480 it spans only ~52 px and near-frontal views

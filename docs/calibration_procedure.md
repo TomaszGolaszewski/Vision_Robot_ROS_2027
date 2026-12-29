@@ -77,14 +77,28 @@ Prepare:
 - The camera in its final mount. Any later move of the camera on the wrist invalidates the result.
 - A calibration board (as in step 2), fixed so that it does not move during the whole session.
 
-Procedure:
-1. On the pendant set UFRAME = 0, UTOOL = 0.
-2. Jog to 15-20 poses with the board fully visible. Use different orientations, with rotations of at least 30 deg about several axes. Pure translations give no information.
-3. At each pose save the image and the pendant pose (X, Y, Z [mm], W, P, R [deg]). Prefer an export from the controller. Hand-typed poses are a common source of silent errors.
-4. Compute with `cv2.calibrateHandEye` (eye-in-hand), using the script `TODO: not written yet`.
-5. Check the result: the board pose in `base_link` should be the same for all poses. A spread of a few mm is acceptable.
+- The board glued to a rigid plate (a sheet held by clips bends) and the plate fixed to something heavy. Nobody touches the
+  board, its stand or the camera during the session. Check by hand that the camera has no play in its mount.
+- Computer on the robot network, FANUC ROS driver **stopped**. The tool never moves the robot: it reads the joint angles
+  from the controller web server (`http://<robot ip>/MD/CURPOS.DG`). UFRAME and UTOOL do not matter, the flange pose is
+  computed from the joints with the URDF, as the robot TF at runtime.
+- `detect_marker` / `follow_marker` stopped: the tool opens the camera itself.
 
-Result: replace the placeholder `--z 0.1` static transform in `launch/detect_marker.launch.py` (`follow_marker.launch.py` includes it).
+Procedure:
+1. From the repo root run
+   `ros2 run robot_machining_controller calibrate_hand_eye --calibration src/robot_machining_controller/config/camera_calibration_<camera>.yaml --save-dir ~/hand_eye_views`
+   (a new directory each time).
+2. Jog (T1, low speed) to 15-20 poses, 0.25-0.45 m from the board, most of the board visible. Tilt the camera by 20-40 deg
+   to every side and also turn it about its viewing axis. Pure translations give no information.
+3. At each pose let the robot stop, then press SPACE in the preview window. The view is refused while the robot moves.
+   Teach the first pose as a point, return to it at the end and save it again: the board must appear in the same place.
+4. Press `c`. The board pose in `base_link` should be the same for all views; the tool prints the deviation per view and
+   rejects the result above 5 mm / 1 deg RMS, or when the rotations are about one axis only. After a rejection you can
+   add views and press `c` again, or delete a bad `view_NNN.png` and run with `--from-dir ~/hand_eye_views`.
+5. Compare the printed x y z with the real mount using a ruler (camera lens relative to the flange centre).
+
+Result: the default of the `camera_mount` argument in `launch/detect_marker.launch.py` (`follow_marker.launch.py`
+includes it), then `colcon build`. Try it first without editing: `camera_mount:="x y z roll pitch yaw"`.
 
 ## 6. Workspace box (`workspace_min`, `workspace_max`)
 
@@ -108,15 +122,16 @@ If the target is outside the box, the robot does not move and a warning is logge
 
 1. Mount the final camera and tool. They usually hit first.
 2. On the pendant set **UFRAME = 0, UTOOL = 0**. X, Y, Z then show the flange in the World frame, which corresponds to `fanuc_flange`.
+   The World origin is **245 mm above `base_link`** (checked on the real robot, one pose): `z_base_link = Z_pendant + 0.245 m`.
 3. In T1 at low speed, jog to each of the 6 limits with the wrist orientation used during tracking (camera facing the operator). Write down the coordinate.
 4. Subtract a margin of 50-100 mm towards the inside of the box.
 5. Convert mm to m.
 
 Also write down:
 - **What limits each value** (e.g. "z_min: table top at 0.72 m"). After a change in the cell this shows what to recheck.
-- **2-3 control points** (full pendant poses). They are used to check that the FANUC World frame matches `base_link` in the URDF. The origin may be shifted, e.g. in Z. Verify this in simulation (stage 3) before using the box on the real robot.
+- **2-3 control points** (full pendant poses). They are used to check that the FANUC World frame matches `base_link` in the URDF. Z is shifted by 245 mm (see above); X, Y and the orientation agree.
 - **The operator zone**: the approximate X, Y, Z range where the operator holds the board.
-  The robot places `fanuc_flange` about `standoff_m` + camera offset (now 0.44 + 0.1 = 0.54 m) in front of the board.
+  The robot places `fanuc_flange` about `standoff_m` + camera offset (now 0.44 + 0.14 = 0.58 m) in front of the board.
   The operator zone shifted by that distance towards the robot must fit inside the box. Otherwise the robot will not move.
 
 ### Limits

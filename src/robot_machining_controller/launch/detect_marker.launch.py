@@ -55,6 +55,12 @@ def static_pose_tf(name, value, parent, child):
                 arguments=pose + ['--frame-id', parent, '--child-frame-id', child])
 
 
+def camera_mount(context):
+    """Camera position on the robot: static transform fanuc_flange -> camera_optical_frame."""
+    return [static_pose_tf('camera_mount', LaunchConfiguration('camera_mount').perform(context),
+                           'fanuc_flange', 'camera_optical_frame')]
+
+
 def fake_robot(context):
     """No robot: fixed tool pose `fake_tcp` (x y z roll pitch yaw, in base_link, m and rad) instead of the driver TF."""
     if LaunchConfiguration('fake_robot').perform(context).lower() != 'true':
@@ -93,9 +99,13 @@ def generate_launch_description():
                               description='cv2.imshow window with the detection (also on topic image_debug)'),
         DeclareLaunchArgument('fake_robot', default_value='true',
                               description='publish a fixed robot pose instead of the robot driver TF'),
-        # default chosen so that camera_optical_frame == base_link (with the placeholder mount below),
+        # calibrate_hand_eye, camera 201016, 2026-12-29
+        # shortcut: board spread 4.8 mm RMS (few mm / ~1 deg), redo with the final tool and camera
+        DeclareLaunchArgument('camera_mount', default_value='-0.03910 -0.02456 0.14073 0.00719 -0.00948 -1.01701',
+                              description='camera_optical_frame in fanuc_flange: "x y z roll pitch yaw" [m, rad]'),
+        # default chosen so that camera_optical_frame == base_link (inverse of the camera_mount default),
         # i.e. workpiece_position reads directly as the code pose relative to the camera
-        DeclareLaunchArgument('fake_tcp', default_value='0 0 -0.1 0 0 0',
+        DeclareLaunchArgument('fake_tcp', default_value='-0.00166 0.04516 -0.14105 0.00428 0.01110 1.01700',
                               description='fake_robot tool pose in base_link: "x y z roll pitch yaw" [m, rad]'),
         # simulation with the mock robot only (follow_marker.launch.py refuses it otherwise), README: Simulation in RViz
         DeclareLaunchArgument('fixed_camera', default_value='',
@@ -104,11 +114,7 @@ def generate_launch_description():
 
         OpaqueFunction(function=camera),
 
-        # camera position on the tool: static transform fanuc_flange -> camera_optical_frame
-        # shortcut: placeholder camera mount, replace with the hand-eye calibration result
-        Node(package='tf2_ros', executable='static_transform_publisher', name='camera_mount_tf',
-             arguments=['--z', '0.1', '--frame-id', 'fanuc_flange', '--child-frame-id', 'camera_optical_frame']),
-
+        OpaqueFunction(function=camera_mount),
         OpaqueFunction(function=fake_robot),
         OpaqueFunction(function=fixed_camera),
     ])

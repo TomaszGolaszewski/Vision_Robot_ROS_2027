@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.11] - 2026-12-29
+
+### Changed
+
+- Replaced the placeholder camera mount with the first (provisional) hand-eye result; `fake_tcp` default adjusted to it.
+
+### Added
+
+- Added the `calibrate_hand_eye` tool: camera mount from ChArUco views and joint angles read from the controller web server.
+- Added the `camera_mount` launch argument (`"x y z roll pitch yaw"`) to `detect_marker.launch.py` and `follow_marker.launch.py`.
+
 ## [0.1.10] - 2026-11-30
 
 ### Changed
