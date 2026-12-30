@@ -123,8 +123,8 @@ python3 ~/vision_robot_tests/detect_only.py
 DUR=30 TAG=_r4 python3 ~/vision_robot_tests/follow_test.py real
 ```
 - Przed startem: AUTO, brak alarmów, pendant wyłączony, chwytak pusty, ktoś przy wyłączniku awaryjnym, marker ok. 44 cm od kamery.
-- Skrypt rusza tylko, gdy cel jest stabilny, w strefie i do 150 mm / 20 deg od robota. Przerywa przy: błędzie lub E-stopie, > 60 mm/s,
-  > 200 mm lub 30 deg od startu, wyjściu ze strefy, markerze < 0,25 m od kamery, zaniku danych, Ctrl+C.
+- Skrypt rusza tylko, gdy cel jest stabilny, w strefie i do 150 mm / 20 deg od robota. Przerywa przy: błędzie lub E-stopie, > 150 mm/s,
+  > 400 mm lub 30 deg od startu, wyjściu ze strefy, markerze < 0,25 m od kamery, zaniku danych, Ctrl+C.
 - `move_test.py real` też rusza robotem i startuje tylko z pozy `HOME` wpisanej w skrypcie. Robot po próbie 3 stoi gdzie indziej
   (J1..J6 z pendanta: -54.96, 18.59, -36.24, -113.02, -60.44, -18.74).
 - Alarmy kontrolera, tylko odczyt: `http://192.168.11.101/MD/ERRALL.LS` (historia, tam widać SYST-320), `ERRACT.LS` (aktywne).

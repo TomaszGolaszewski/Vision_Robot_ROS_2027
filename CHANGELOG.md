@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.16] - 2026-12-30
+
+### Changed
+
+- Added the `fixed_orientation` parameter to keep the initial marker orientation while updating only its position (temporarily enabled for testing).
+- Increased the linear speed limit from `0.03` to `0.1 m/s` (`params.yaml`, `servo.yaml`), leaving the angular limit unchanged.
+- Updated `robot_controller` to apply acceleration limits to both speed and direction changes, preventing sudden reversals.
+- Updated `robot_controller` to brake within acceleration limits and hold the last pose when the target is lost or leaves the workspace. Robot errors still stop commands immediately.
+- Increased the `robot_controller` command rate from 50 to 250 Hz (`rate_hz`).
+
 ## [0.1.15] - 2026-12-30
 
 ### Fixed

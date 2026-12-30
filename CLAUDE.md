@@ -39,7 +39,7 @@ image_raw, camera_info -> workpiece_position_detector -> workpiece_position -> t
 FANUC driver <- MoveIt Servo <- /servo_node/pose_target_cmds <- robot_controller <-+
 ```
 
-- `pose_math.py`: all geometry, PnP, Kalman filter, step limiter, ROS<->pose conversions. No node logic, unit tested.
+- `pose_math.py`: all geometry, PnP, Kalman filter, velocity ramp, ROS<->pose conversions. No node logic, unit tested.
   Put new math here with a test; keep nodes thin.
 - `workpiece_position_detector`: `cv2.aruco.detectMarkers` (subpixel corners, one `marker_id`) +
   `solvePnPGeneric(IPPE_SQUARE)` + `solvePnPRefineLM`, transforms the code pose to

@@ -24,9 +24,9 @@ All poses are `geometry_msgs/PoseStamped` in `base_link` (m, quaternion).
 
 | Node | Main parameters |
 |---|---|
-| `workpiece_position_detector` | `lost_timeout_s`, `kalman_*` noises; `marker_side_m` 0.05, `aruco_dictionary` DICT_4X4_50, `marker_id` 0; `camera_calibration_file` (set by the launch files to `config/camera_calibration_<camera>.yaml` if present); `dpmm` 210 / `nominal_distance_mm` 440 build the fallback intrinsics (f = 924 px) without it |
+| `workpiece_position_detector` | `fixed_orientation` true (temporary, for tests: `workpiece_position` keeps the angles of the first detection until the node restarts; `workpiece_position_raw` is unchanged); `lost_timeout_s`, `kalman_*` noises; `marker_side_m` 0.05, `aruco_dictionary` DICT_4X4_50, `marker_id` 0; `camera_calibration_file` (set by the launch files to `config/camera_calibration_<camera>.yaml` if present); `dpmm` 210 / `nominal_distance_mm` 440 build the fallback intrinsics (f = 924 px) without it |
 | `trajectory_generator` | `mode` `direct` (camera faces the code at `standoff_m` 0.44) or `circle` (`radius_m` 0.05 in the code plane, `period_s`); `lost_timeout_s` |
-| `robot_controller` | `workspace_min/max`, `max_linear_speed` 0.03 m/s, `max_angular_speed`, `max_linear_accel`, `max_angular_accel`, `command_timeout_s`, `status_timeout_s`, `output_topic` |
+| `robot_controller` | `workspace_min/max`, `rate_hz` 250, `max_linear_speed` 0.1 m/s, `max_angular_speed`, `max_linear_accel`, `max_angular_accel`, `command_timeout_s`, `status_timeout_s`, `output_topic` |
 
 Full list with defaults: `src/robot_machining_controller/config/params.yaml`.
 
@@ -54,7 +54,7 @@ colcon test --packages-select robot_machining_controller && colcon test-result -
 source install/setup.bash
 ros2 launch robot_machining_controller robot.launch.py use_mock:=true       # FANUC driver (mock) + MoveIt Servo
 ros2 launch robot_machining_controller follow_marker.launch.py mock_robot:=true  # mock publishes no robot status
-ros2 launch robot_machining_controller follow_marker.launch.py mode:=circle  # camera + detector + robot chain
+ros2 launch robot_machining_controller follow_marker.launch.py mode:=circle  # MOVES THE ROBOT if its driver runs, see "Real robot"
 ros2 launch robot_machining_controller follow_marker.launch.py fake_robot:=true  # whole chain without the driver
 ros2 param set /trajectory_generator mode direct   # switch path live
 
@@ -98,7 +98,7 @@ Every new terminal (and every tab) needs the environment first; run it from the 
 ```bash
 source /opt/ros/jazzy/setup.bash
 source ~/ws_fanuc/install/setup.bash
-cd ~/Pulpit/workspace/Vision_Robot_2027
+cd ~/Pulpit/workspace/Vision_Robot_ROS_2027
 source install/setup.bash
 ```
 
@@ -197,9 +197,52 @@ Troubleshooting:
 
 - `Package 'robot_machining_controller' not found`: the terminal is not sourced (see above) or the build failed.
 - Robot does not move, `/servo_node/status` says `singularity`: the target is near a singularity, move the marker.
-- `robot_controller` warns `outside workspace`: the `fanuc_flange` target is outside `workspace_min/max`.
+- `robot_controller` warns `outside workspace`: the `fanuc_flange` target is outside `workspace_min/max`. The robot brakes and
+  waits until the target is back inside.
 - `cam2image`: `Could not open video stream` / `Could not read from resource`: the USB camera dropped off the bus
   (cable or power), replug it.
+
+### Real robot: follow the hand-held marker
+
+**The robot moves as soon as the camera sees the marker (step 3).** Before every start:
+
+- controller in AUTO, alarms cleared, teach pendant off; free space around the robot, someone at the emergency stop;
+- gripper empty: the driver writes zeros to RO1-2 (gripper), DO101-112, F1-32 and R3-5;
+- marker still, facing the camera, about 0.44 m in front of it. The robot drives to that distance from wherever it is, and
+  with `fixed_orientation` it keeps the marker angles of the first detection until the detector restarts.
+
+In every terminal. `LOCALHOST` keeps other computers on the network from sending targets to the robot:
+
+```bash
+cd ~/Pulpit/workspace/Vision_Robot_ROS_2027
+source /opt/ros/jazzy/setup.bash
+source ~/ws_fanuc/install/setup.bash
+source install/setup.bash
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+```
+
+**Step 1, terminal 1: FANUC driver, MoveIt Servo and RViz.** The robot stands still.
+
+```bash
+ros2 launch robot_machining_controller robot.launch.py use_mock:=false
+```
+
+**Step 2, terminal 2 (optional): check the detection without motion,** then stop it with Ctrl+C.
+
+```bash
+ros2 launch robot_machining_controller detect_marker.launch.py fake_robot:=false show_image:=true
+```
+
+**Step 3, terminal 2: follow the marker. MOVES THE ROBOT.**
+
+```bash
+ros2 launch robot_machining_controller follow_marker.launch.py mode:=direct
+```
+
+**Stop:** Ctrl+C in terminal 2 first, then in terminal 1. In danger use the emergency stop.
+
+Active protections: workspace box, speed and acceleration limits, robot status and timeouts (`robot_controller`). The length
+of the first move and the distance from the start pose are not limited, except by the workspace box.
 
 ### Known limitations (stage 1)
 
@@ -207,6 +250,7 @@ Troubleshooting:
 - Workspace box measured 2026-12-29 for the current tool and cell; measure it again (`measure_workspace`) after a change.
 - **Marker size in pixels limits orientation accuracy**: ArUco corners (subpixel) are ~0.1 px accurate. A 50 mm marker
   at 440 mm spans 105 px at 1280×960: orientation error < 1°. At 640×480 it spans only ~52 px and near-frontal views
-  are 5–7° off (tests marked `xfail`). The 100 mm marker in use spans ~105 px at 640×480: < 0.5°, < 2 mm.
+  are 5–7° off (tests marked `xfail`). A 100 mm marker spans ~105 px at 640×480: < 0.5°, < 2 mm. The 50 mm marker is in
+  use temporarily (`marker_side_m`, must match the print).
   The detector rejects solutions with reprojection error > 2 px or facing away.
 - Detection takes ~2.5 ms at 640×480 and ~11 ms at 1280×960; the detector always processes the newest frame.

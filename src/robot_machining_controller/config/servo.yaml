@@ -4,14 +4,14 @@
 move_group_name: manipulator           # fanuc_moveit_config srdf: chain base_link -> flange
 publish_period: 0.002                  # [s] 500 Hz = controller_manager rate; slower Servo -> position steps -> CRX SYST-320
 max_expected_latency: 0.1
-incoming_command_timeout: 0.1          # [s] robot_controller sends at 50 Hz; Servo halts when it stops
+incoming_command_timeout: 0.1          # [s] robot_controller sends at 250 Hz; Servo halts when it stops
 
 command_in_type: speed_units
 # Pose tracking speed caps = robot_controller limits x 1.75. The Butterworth filter below shortens every step to
 # 2 / (c + 2) = 0.571 of the cap (c = butterworth_filter_coeff, default 1.5), so the robot really gets the
 # robot_controller limit. Change these with max_linear_speed / max_angular_speed; without smoothing drop the 1.75.
 scale:
-  linear: 0.0525                       # [m/s] 1.75 x max_linear_speed 0.03
+  linear: 0.175                        # [m/s] 1.75 x max_linear_speed 0.1
   rotational: 0.2625                   # [rad/s] 1.75 x max_angular_speed 0.15
   joint: 0.5
 pose_command_in_topic: ~/pose_target_cmds

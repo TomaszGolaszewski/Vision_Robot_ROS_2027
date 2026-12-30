@@ -24,7 +24,8 @@ class WorkpiecePositionDetector(Node):
 
     in:  image_raw (Image), camera_info (CameraInfo, optional),
          TF base_link -> camera_optical_frame (robot driver or fake_robot, plus the camera mount)
-    out: workpiece_position     (PoseStamped, Kalman-filtered code pose in base_link, stamped with the image time)
+    out: workpiece_position     (PoseStamped, Kalman-filtered code pose in base_link, stamped with the image time;
+                                 with fixed_orientation only x, y, z change)
          workpiece_position_raw (PoseStamped, the same unfiltered, for Kalman tuning on a rosbag)
          image_debug (Image, camera image with the code outline and axes; drawn only when subscribed)
     """
@@ -41,6 +42,8 @@ class WorkpiecePositionDetector(Node):
         self.nominal_distance_mm = self.declare_parameter('nominal_distance_mm', 440.0).value  # ... at this distance
         self.show_image = self.declare_parameter('show_image', False).value             # cv2.imshow window
         self.lost_timeout = self.declare_parameter('lost_timeout_s', 0.5).value  # no detection longer -> reset
+        # workpiece_position keeps the orientation of the first detection until the node restarts
+        self.fixed_orientation = self.declare_parameter('fixed_orientation', True).value
         # ROS camera_info YAML from calibrate_camera; '' = use camera_info topic or the DPMM fallback
         calibration_file = self.declare_parameter('camera_calibration_file', '').value
 
@@ -60,6 +63,7 @@ class WorkpiecePositionDetector(Node):
                                  p('kalman_pos_meas_noise', 1e-6).value, p('kalman_rot_meas_noise', 1e-4).value)
         self.last_seen = None        # image stamp [s] of the newest detection
         self.last_stamp = 0.0        # image stamp [s] of the last filter step
+        self.first_orientation = None  # published instead of the measured one when fixed_orientation
 
         # --- tools: ROS image <-> OpenCV conversion, ArUco detector, TF buffer ---
         self.bridge = CvBridge()
@@ -147,6 +151,11 @@ class WorkpiecePositionDetector(Node):
             self.show_debug(msg, gray, corners if found else None, code_in_camera, filtered_in_camera, K, dist)
         if code_in_base is None:
             return  # publish only frames with a detection: trajectory_generator's lost_timeout means "code lost"
+
+        if self.fixed_orientation:
+            if self.first_orientation is None:
+                self.first_orientation = filtered[1]
+            filtered = filtered[0], self.first_orientation
 
         # keep the image stamp for later latency handling
         for publisher, pose in ((self.workpiece_position_publisher, filtered),

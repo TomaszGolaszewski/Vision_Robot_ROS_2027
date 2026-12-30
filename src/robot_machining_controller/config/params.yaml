@@ -12,6 +12,7 @@ workpiece_position_detector:
     nominal_distance_mm: 440.0
     show_image: false          # cv2.imshow window; the same picture is on topic image_debug
     lost_timeout_s: 0.5        # no detection for longer -> Kalman restarts from the next detection
+    fixed_orientation: true    # temporary, for tests: workpiece_position keeps the angles of the first detection; false = follow tilt
     kalman_accel_noise: 0.25   # [m^2/s^4] board acceleration variance
     kalman_rot_noise: 1.0e-5   # quaternion random walk per second; low: a hand-held board wobbles ~6 deg/s, 1 deg moves the target 8 mm
     kalman_pos_meas_noise: 1.0e-6  # [m^2] (1 mm std)
@@ -34,10 +35,10 @@ robot_controller:
     tool_frame: fanuc_flange
     servo_frame: flange        # tip of the MoveIt Servo group (fanuc_moveit_config srdf)
     output_topic: /servo_node/pose_target_cmds
-    rate_hz: 50.0
-    max_linear_speed: 0.03     # [m/s] first real-robot tests; raise after stage 4 is stable
+    rate_hz: 250.0             # at 50 Hz Servo speeds up and slows down after every pose: jerky joint commands
+    max_linear_speed: 0.1      # [m/s]; change together with scale in servo.yaml
     max_angular_speed: 0.15    # [rad/s]
-    max_linear_accel: 0.2      # [m/s^2] speed ramp; a step start tripped the CRX contact stop (SYST-320)
+    max_linear_accel: 0.2      # [m/s^2] also for direction changes; a step start tripped the CRX contact stop (SYST-320)
     max_angular_accel: 1.0     # [rad/s^2]
     command_timeout_s: 0.5
     status_timeout_s: 0.2      # FANUC driver status older than this -> stop sending

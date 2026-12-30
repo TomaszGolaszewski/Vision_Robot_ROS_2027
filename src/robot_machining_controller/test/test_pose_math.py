@@ -6,7 +6,7 @@ from scipy.spatial.transform import Rotation
 from robot_machining_controller.pose_math import (FACING, PoseKalman, aruco_detector, calibrate_charuco_robust,
                                                   camera_matrix_from_dpmm, camera_target, charuco_board,
                                                   compose, detect_marker_pose, find_charuco_corners, inverse,
-                                                  limit_step, ramp_speed,
+                                                  ramp_velocity,
                                                   load_camera_info_yaml, marker_object_points,
                                                   marker_pose_from_corners, save_camera_info_yaml)
 
@@ -199,31 +199,24 @@ def test_kalman_predicts_without_measurement():
     assert np.allclose(p, CODE_P, atol=1e-6)
 
 
-def test_limit_step():
-    p0, r0 = np.zeros(3), Rotation.identity()
-    p, r = limit_step(p0, r0, np.array([1.0, 0, 0]), Rotation.from_euler('z', 1.0), 0.002, 0.01)
-    assert np.linalg.norm(p - p0) == pytest.approx(0.002)
-    assert (r * r0.inv()).magnitude() == pytest.approx(0.01)
-    # small steps pass through unchanged
-    p, r = limit_step(p0, r0, np.array([0.001, 0, 0]), Rotation.from_euler('z', 0.005), 0.002, 0.01)
-    assert np.allclose(p, [0.001, 0, 0]) and angle_deg(r, Rotation.from_euler('z', 0.005)) < 1e-6
-
-
-def test_ramp_speed():
-    # accelerates from rest, never faster than max_speed, and stops smoothly at the target
-    v, d, dt = 0.0, 0.05, 0.02
-    speeds = []
-    for _ in range(500):
-        v = ramp_speed(v, d, 0.03, 0.2, dt)
-        step = min(v * dt, d)
-        d -= step
-        v = step / dt
-        speeds.append(v)
-    assert speeds[0] == pytest.approx(0.2 * dt)
-    assert max(speeds) <= 0.03 + 1e-12
-    assert d == pytest.approx(0, abs=1e-6)
-    # last tick lands on a fraction of a step: allow 10 % over the accel limit there
-    assert max(abs(b - a) for a, b in zip([0.0] + speeds, speeds)) <= 1.1 * 0.2 * dt
+def test_ramp_velocity():
+    # steady target 50 mm away; target jumping to the other side; target jumping sideways, all at full speed
+    a, vmax, dt = 0.2, 0.1, 0.02
+    start = np.array([0.05, 0, 0])
+    for jump in (start, np.array([-0.05, 0, 0]), np.array([0.03, 0.05, -0.02])):
+        p, v, path, vel = np.zeros(3), np.zeros(3), [], [np.zeros(3)]
+        for i in range(300):
+            v = ramp_velocity(v, (start if i < 20 else jump) - p, vmax, a, dt)
+            p = p + v * dt
+            path.append(p)
+            vel.append(v)
+        assert np.linalg.norm(vel, axis=1).max() <= vmax + 1e-12
+        assert np.linalg.norm(np.diff(vel, axis=0), axis=1).max() <= a * dt + 1e-12
+        assert np.allclose(p, jump, atol=1e-6)
+        path = np.array(path)
+        assert path[:, 0].max() <= 0.05 + 1e-9  # no overshoot, also not of the old target while braking
+        if jump[0] < 0:
+            assert path[:, 0].min() >= jump[0] - 1e-9
 
 
 def test_inverse():

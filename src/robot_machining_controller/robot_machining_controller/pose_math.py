@@ -164,26 +164,19 @@ def camera_target(position, rotation, standoff, mode, t=0.0, radius=0.05, period
     return position + offset, rotation * FACING
 
 
-def ramp_speed(prev_speed, distance, max_speed, max_accel, dt):
-    """Speed for the next tick: at most max_accel faster than prev_speed, capped, slow enough to stop at distance."""
+def ramp_velocity(prev_velocity, error, max_speed, max_accel, dt):
+    """Velocity vector for the next tick towards error (target - current: metres, or a rotation vector).
+
+    Changes by at most max_accel * dt from prev_velocity in any direction, so a target jumping to the other side
+    brakes first (and is overshot by the braking distance); stops without overshoot at a steady target.
+    """
+    distance = np.linalg.norm(error)
     # braking distance of a speed that drops by max_accel * dt per tick: v^2 / (2 a) + v dt / 2, solved for v
     half = max_accel * dt / 2
-    return min(max_speed, prev_speed + max_accel * dt, np.sqrt(half ** 2 + 2 * max_accel * distance) - half)
-
-
-def limit_step(prev_p, prev_r, target_p, target_r, max_dist, max_angle):
-    """Move from prev towards target by at most max_dist [m] and max_angle [rad]."""
-    # translation: shorten the step vector to max_dist, keeping its direction
-    d = target_p - prev_p
-    n = np.linalg.norm(d)
-    if n > max_dist:
-        d = d * (max_dist / n)
-    # rotation: relative rotation prev -> target as axis * angle, angle clamped to max_angle
-    rel = (target_r * prev_r.inv()).as_rotvec()
-    a = np.linalg.norm(rel)
-    if a > max_angle:
-        rel = rel * (max_angle / a)
-    return prev_p + d, Rotation.from_rotvec(rel) * prev_r
+    speed = min(max_speed, np.sqrt(half ** 2 + 2 * max_accel * distance) - half, distance / dt)
+    change = (error * (speed / distance) if distance > 0 else np.zeros(3)) - prev_velocity
+    n = np.linalg.norm(change)
+    return prev_velocity + (change * (max_accel * dt / n) if n > max_accel * dt else change)
 
 
 class PoseKalman:
