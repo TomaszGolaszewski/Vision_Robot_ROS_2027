@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.14] - 2026-12-30
+
+### Fixed
+
+- Fixed the robot reaching only 57 % of the speed limit and falling up to 65 mm behind on long moves: the MoveIt Servo speed caps in `servo.yaml` now compensate for its smoothing filter. The `robot_controller` limits are unchanged, but the robot now really moves at up to 0.03 m/s.
+
 ## [0.1.13] - 2026-12-30
 
 ### Fixed

@@ -93,7 +93,8 @@ Parameter defaults live in two places: `declare_parameter(...)` in the node and 
   with ROS motion. Checked 2026-12-30: driver alone (no Servo) for 30 s, robot stood still, 500 Hz, TF = controller to 0.02 mm.
 - Servo output must be `JointTrajectory`. With `Float64MultiArray` Servo starts each step from the measured joints; their
   delay (~40 ms, real robot 2026-12-30) slowed a move from 11 to 0.6 mm/s. Test on the mock with delayed `/joint_states`.
-- Servo smoothing makes the robot reach only ~20 mm/s with a 30 mm/s limit, so the ramped pose runs ahead on long moves.
+- The Servo Butterworth filter cuts pose tracking to `2 / (c + 2)` = 57 % of `scale` (c = 1.5), at any speed. So `scale` in
+  `servo.yaml` = 1.75 x the `robot_controller` limits (tested by `test_servo_scale_matches_limits`); change them together.
 - While running, the driver's `example_gpio_config.yaml` keeps writing RO1-2 (gripper open / close), DO101-112, F1-32 and
   R3-5 (zeros by default): do not operate the gripper from the pendant or keep data in them.
 - `http://192.168.11.101/MD/CURPOS.DG` gives the current joints read-only, without the driver (~0.14 s per request).
