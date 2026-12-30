@@ -77,6 +77,8 @@ Parameter defaults live in two places: `declare_parameter(...)` in the node and 
 - Synthetic test images: pixel centres are at integer coordinates (`src - 0.5` in `render_marker`). Without that,
   pose tests are off by a half-pixel bias.
 - Detection takes ~2.5 ms at 640x480, ~11 ms at 1280x960; the image subscription has depth 1 (newest frame only).
+- Images (921 kB) do not fit the default FastDDS shared memory (512 kB): half of the frames got lost. `config/fastdds.xml`, set
+  by `detect_marker.launch.py`, fixes it; image nodes started outside that launch need the same `FASTRTPS_DEFAULT_PROFILES_FILE`.
 - Calibration board: ChArUco 7x5 squares, 25 mm square, 18 mm marker, `DICT_6X6_250` (ids 0-16, top-left square black).
   OpenCV 4.6 board frame: origin top-left, x right, y down (same as `board.draw`).
 - USB camera 201016 intrinsics (`config/camera_calibration_201016.yaml`, 2026-11-23, 25 views, RMS 0.44 px): fx ~597 px, strong barrel

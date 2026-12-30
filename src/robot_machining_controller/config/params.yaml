@@ -2,7 +2,7 @@
 workpiece_position_detector:
   ros__parameters:
     base_frame: base_link
-    marker_side_m: 0.1         # outer edge of the black border
+    marker_side_m: 0.05        # outer edge of the black border; temporary, was 0.1
     aruco_dictionary: DICT_4X4_50
     marker_id: 0               # other ids are ignored
     # ROS camera_info YAML from calibrate_camera; the launch files set config/camera_calibration_<camera>.yaml if it exists
@@ -13,7 +13,7 @@ workpiece_position_detector:
     show_image: false          # cv2.imshow window; the same picture is on topic image_debug
     lost_timeout_s: 0.5        # no detection for longer -> Kalman restarts from the next detection
     kalman_accel_noise: 0.25   # [m^2/s^4] board acceleration variance
-    kalman_rot_noise: 0.001    # quaternion random walk per second
+    kalman_rot_noise: 1.0e-5   # quaternion random walk per second; low: a hand-held board wobbles ~6 deg/s, 1 deg moves the target 8 mm
     kalman_pos_meas_noise: 1.0e-6  # [m^2] (1 mm std)
     kalman_rot_meas_noise: 1.0e-4
 

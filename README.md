@@ -24,7 +24,7 @@ All poses are `geometry_msgs/PoseStamped` in `base_link` (m, quaternion).
 
 | Node | Main parameters |
 |---|---|
-| `workpiece_position_detector` | `lost_timeout_s`, `kalman_*` noises; `marker_side_m` 0.1, `aruco_dictionary` DICT_4X4_50, `marker_id` 0; `camera_calibration_file` (set by the launch files to `config/camera_calibration_<camera>.yaml` if present); `dpmm` 210 / `nominal_distance_mm` 440 build the fallback intrinsics (f = 924 px) without it |
+| `workpiece_position_detector` | `lost_timeout_s`, `kalman_*` noises; `marker_side_m` 0.05, `aruco_dictionary` DICT_4X4_50, `marker_id` 0; `camera_calibration_file` (set by the launch files to `config/camera_calibration_<camera>.yaml` if present); `dpmm` 210 / `nominal_distance_mm` 440 build the fallback intrinsics (f = 924 px) without it |
 | `trajectory_generator` | `mode` `direct` (camera faces the code at `standoff_m` 0.44) or `circle` (`radius_m` 0.05 in the code plane, `period_s`); `lost_timeout_s` |
 | `robot_controller` | `workspace_min/max`, `max_linear_speed` 0.03 m/s, `max_angular_speed`, `max_linear_accel`, `max_angular_accel`, `command_timeout_s`, `status_timeout_s`, `output_topic` |
 

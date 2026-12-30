@@ -2,7 +2,7 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, OpaqueFunction, SetEnvironmentVariable
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
@@ -112,6 +112,9 @@ def generate_launch_description():
                               description='simulation only: camera on the desk at this pose in base_link, '
                                           '"x y z roll pitch yaw" [m, rad]; "" = camera on the robot'),
 
+        # shared memory large enough for the images, otherwise about half of the frames are lost
+        SetEnvironmentVariable('FASTRTPS_DEFAULT_PROFILES_FILE',
+                               os.path.join(get_package_share_directory(PKG), 'config', 'fastdds.xml')),
         OpaqueFunction(function=camera),
 
         OpaqueFunction(function=camera_mount),

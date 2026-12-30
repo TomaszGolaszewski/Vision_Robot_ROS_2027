@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.15] - 2026-12-30
+
+### Fixed
+
+- Fixed lost camera frames (about half, with gaps up to 4 s): `detect_marker.launch.py` now sets a DDS shared memory segment large enough for the images (`config/fastdds.xml`).
+
+### Changed
+
+- Temporarily changed the default marker size to 50 mm (`marker_side_m`).
+- Stronger smoothing of the marker orientation (`kalman_rot_noise` 0.001 -> 1e-5)
+
 ## [0.1.14] - 2026-12-30
 
 ### Fixed

@@ -167,7 +167,7 @@ def test_camera_info_yaml_round_trip(tmp_path):
 
 def test_kalman_smooths_noise_and_handles_quaternion_sign():
     rng = np.random.default_rng(0)
-    kf = PoseKalman(0.25, 0.001, 1e-6, 1e-4)
+    kf = PoseKalman(0.25, 1e-5, 1e-6, 1e-4)
     assert kf.update(0.033) is None  # nothing before the first measurement
     raw_err, est_err, raw_ang, est_ang = [], [], [], []
     for i in range(300):
@@ -185,7 +185,7 @@ def test_kalman_smooths_noise_and_handles_quaternion_sign():
 
 
 def test_kalman_follows_motion():
-    kf = PoseKalman(0.25, 0.001, 1e-6, 1e-4)
+    kf = PoseKalman(0.25, 1e-5, 1e-6, 1e-4)
     v = np.array([0.1, 0, 0])  # 100 mm/s, the operator moving the board
     for i in range(150):
         p, _ = kf.update(0.033, (CODE_P + v * i * 0.033, CODE_R))
@@ -193,7 +193,7 @@ def test_kalman_follows_motion():
 
 
 def test_kalman_predicts_without_measurement():
-    kf = PoseKalman(0.25, 0.001, 1e-6, 1e-4)
+    kf = PoseKalman(0.25, 1e-5, 1e-6, 1e-4)
     kf.update(0.033, (CODE_P, CODE_R))
     p, _ = kf.update(0.033)
     assert np.allclose(p, CODE_P, atol=1e-6)

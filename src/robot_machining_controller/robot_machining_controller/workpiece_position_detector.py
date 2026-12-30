@@ -34,7 +34,7 @@ class WorkpiecePositionDetector(Node):
 
         # --- parameters ---
         self.base_frame = self.declare_parameter('base_frame', 'base_link').value       # output frame
-        self.side = self.declare_parameter('marker_side_m', 0.1).value                  # outer black edge [m]
+        self.side = self.declare_parameter('marker_side_m', 0.05).value                 # outer black edge [m]
         self.dictionary = self.declare_parameter('aruco_dictionary', 'DICT_4X4_50').value  # cv2.aruco name
         self.marker_id = self.declare_parameter('marker_id', 0).value                   # other ids are ignored
         self.dpmm = self.declare_parameter('dpmm', 210.0).value                         # px per 100 mm ...
@@ -56,7 +56,7 @@ class WorkpiecePositionDetector(Node):
 
         # --- Kalman filter smoothing the code pose in base_link (noise values: see config/params.yaml) ---
         p = self.declare_parameter
-        self.kalman = PoseKalman(p('kalman_accel_noise', 0.25).value, p('kalman_rot_noise', 0.001).value,
+        self.kalman = PoseKalman(p('kalman_accel_noise', 0.25).value, p('kalman_rot_noise', 1e-5).value,
                                  p('kalman_pos_meas_noise', 1e-6).value, p('kalman_rot_meas_noise', 1e-4).value)
         self.last_seen = None        # image stamp [s] of the newest detection
         self.last_stamp = 0.0        # image stamp [s] of the last filter step
