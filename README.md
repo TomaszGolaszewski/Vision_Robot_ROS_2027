@@ -14,7 +14,7 @@ camera ─image_raw, camera_info─▶ workpiece_position_detector ─workpiece_
                                                                                          │ robot_position
                                                                                          ▼
    FANUC driver ◀─ MoveIt Servo ◀─ /servo_node/pose_target_cmds ◀─ robot_controller (robot status, workspace box,
-   (forward_position_controller)                                                     speed limits, timeouts)
+   (joint_trajectory_controller)                                                     speed limits, timeouts)
 ```
 
 The robot pose comes from TF: from the FANUC driver (`robot.launch.py`), or a fixed `fake_tcp` pose without it.

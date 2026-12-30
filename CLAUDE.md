@@ -53,7 +53,7 @@ FANUC driver <- MoveIt Servo <- /servo_node/pose_target_cmds <- robot_controller
 - `robot_controller`: safety gate: FANUC driver status (`/fanuc_gpio_controller/connection_status`, `robot_status`),
   workspace box, linear/angular speed limit, command timeout, ramps from the actual fanuc_flange pose (TF).
   Output to the MoveIt Servo pose topic as the `flange` pose (Servo group tip). Servo (`config/servo.yaml`,
-  `launch/robot.launch.py`) streams joint positions to `forward_position_controller`.
+  `launch/robot.launch.py`) sends joint trajectories to FANUC's `joint_trajectory_controller`.
 
 Conventions: `geometry_msgs/PoseStamped` in `base_link`, SI units (m, rad), quaternion (x, y, z, w).
 Code frame: x right, y up, z out of the board. Camera: ROS optical frame (z forward, y down).
@@ -89,6 +89,13 @@ Parameter defaults live in two places: `declare_parameter(...)` in the node and 
 
 - Pendant J3 is not the URDF J3: `J3_urdf = J3_pendant + J2_pendant` (`pendant_to_urdf_joints`). FANUC World is 245 mm above
   `base_link`. Active UTOOL 1 on the pendant is (0, 0, 230.04 mm), not the flange.
+- Real FANUC driver needs AUTO, alarms cleared, pendant off (FANUC quick start), so T1 (and its speed limit) is not possible
+  with ROS motion. Checked 2026-12-30: driver alone (no Servo) for 30 s, robot stood still, 500 Hz, TF = controller to 0.02 mm.
+- Servo output must be `JointTrajectory`. With `Float64MultiArray` Servo starts each step from the measured joints; their
+  delay (~40 ms, real robot 2026-12-30) slowed a move from 11 to 0.6 mm/s. Test on the mock with delayed `/joint_states`.
+- Servo smoothing makes the robot reach only ~20 mm/s with a 30 mm/s limit, so the ramped pose runs ahead on long moves.
+- While running, the driver's `example_gpio_config.yaml` keeps writing RO1-2 (gripper open / close), DO101-112, F1-32 and
+  R3-5 (zeros by default): do not operate the gripper from the pendant or keep data in them.
 - `http://192.168.11.101/MD/CURPOS.DG` gives the current joints read-only, without the driver (~0.14 s per request).
 
 ## Placeholders (must be replaced before the real robot)

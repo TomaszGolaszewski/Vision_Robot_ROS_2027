@@ -1,25 +1,26 @@
 import math
 
 import rclpy
+from builtin_interfaces.msg import Duration
 from fanuc_msgs.msg import ConnectionStatus
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from sensor_msgs.msg import JointState
-from std_msgs.msg import Float64MultiArray
 from std_srvs.srv import SetBool
+from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
 from robot_machining_controller.pose_math import pendant_to_urdf_joints
 
-JOINTS = ['J1', 'J2', 'J3', 'J4', 'J5', 'J6']  # forward_position_controller order
+JOINTS = ['J1', 'J2', 'J3', 'J4', 'J5', 'J6']
 
 
 class MockHome(Node):
     """FANUC mock hardware only: put the robot into a start joint pose, then exit.
 
     The mock always starts at all zeros (J5 = 0, wrist singularity: MoveIt Servo refuses to move). This pauses Servo
-    (a halted Servo keeps publishing the current pose and would overwrite ours), jumps the mock to `positions_deg`
+    (it could overwrite our command), moves the mock within 0.5 s to `positions_deg`
     (pendant joint angles; the ROS joint J3 is the pendant J3 + J2) and resumes Servo.
-    Never on the real robot: a jump bypasses every ramp. It aborts as soon as the driver reports a connection.
+    Never on the real robot: this bypasses every speed limit. It aborts as soon as the driver reports a connection.
     """
 
     def __init__(self):
@@ -31,7 +32,7 @@ class MockHome(Node):
         self.target = pendant_to_urdf_joints(positions).tolist()
         self.tolerance = math.radians(0.01)
 
-        self.publisher = self.create_publisher(Float64MultiArray, '/forward_position_controller/commands', 1)
+        self.publisher = self.create_publisher(JointTrajectory, '/joint_trajectory_controller/joint_trajectory', 1)
         self.create_subscription(JointState, '/joint_states', self.joint_state_callback, 1)
         self.create_subscription(ConnectionStatus, '/fanuc_gpio_controller/connection_status',
                                  self.connection_callback, 1)
@@ -40,6 +41,7 @@ class MockHome(Node):
 
         self.joints = None   # newest positions in JOINTS order
         self.paused = None   # future of the pause call
+        self.sent = None     # time of the last command
         self.done = False
 
     def connection_callback(self, msg):
@@ -61,7 +63,11 @@ class MockHome(Node):
         if not self.paused.done():
             return
         if max(abs(a - b) for a, b in zip(self.joints, self.target)) > self.tolerance:
-            self.publisher.publish(Float64MultiArray(data=self.target))
+            now = self.get_clock().now()
+            if self.sent is None or (now - self.sent).nanoseconds > 2e9:  # again if the controller was not active yet
+                self.sent = now
+                point = JointTrajectoryPoint(positions=self.target, time_from_start=Duration(nanosec=500_000_000))
+                self.publisher.publish(JointTrajectory(joint_names=JOINTS, points=[point]))
             return
         self.pause_client.call_async(SetBool.Request(data=False))
         self.get_logger().info(f'mock robot at start pose, ROS joints {[round(math.degrees(a), 2) for a in self.target]} deg')

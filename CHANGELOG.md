@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.13] - 2026-12-30
+
+### Fixed
+
+- Fixed very slow motion on the real robot: MoveIt Servo now sends joint trajectories to `joint_trajectory_controller` (`robot.launch.py`, `servo.yaml`, `mock_home`) instead of steps from the delayed measured joints to `forward_position_controller`.
+
 ## [0.1.12] - 2026-12-29
 
 ### Changed
